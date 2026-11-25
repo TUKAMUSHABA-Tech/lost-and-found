@@ -1,0 +1,21 @@
+{
+  "name": "ucu-campus-lost-and-found",
+  "version": "1.0.0",
+  "description": "UCU Campus Lost and Found System - Web & Mobile Applications Development Project Exam",
+  "scripts": {
+    "server": "cd server && npm start",
+    "server:dev": "cd server && npm run dev",
+    "client": "cd client && npm run dev",
+    "test": "cd server && npm test",
+    "build": "cd client && npm run build"
+  },
+  "keywords": [
+    "ucu",
+    "lost-and-found",
+    "react",
+    "express",
+    "mysql"
+  ],
+  "author": "Department of Computing & Technology - UCU",
+  "license": "ISC"
+}

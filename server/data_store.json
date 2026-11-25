@@ -1,0 +1,150 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "Campus Administrator",
+      "email": "admin@ucu.ac.ug",
+      "student_id": "ADM/2026/01",
+      "phone": "+256701000001",
+      "password_hash": "$2a$10$lich/UsBY8BSYe1QsZL6A.W.wqJEJ1/TfOINnuV75ODUaBDbvPN0O",
+      "role": "admin",
+      "created_at": "2026-11-25T19:35:23.108Z"
+    },
+    {
+      "id": 2,
+      "name": "Okello Kenneth",
+      "email": "okello@ucu.ac.ug",
+      "student_id": "S23B14/042",
+      "phone": "+256772111222",
+      "password_hash": "$2a$10$lich/UsBY8BSYe1QsZL6A.W.wqJEJ1/TfOINnuV75ODUaBDbvPN0O",
+      "role": "student",
+      "created_at": "2026-11-25T19:35:23.109Z"
+    },
+    {
+      "id": 3,
+      "name": "Namusoke Grace",
+      "email": "namusoke@ucu.ac.ug",
+      "student_id": "S23B14/089",
+      "phone": "+256783333444",
+      "password_hash": "$2a$10$lich/UsBY8BSYe1QsZL6A.W.wqJEJ1/TfOINnuV75ODUaBDbvPN0O",
+      "role": "student",
+      "created_at": "2026-11-25T19:35:23.109Z"
+    },
+    {
+      "id": 4,
+      "name": "Mbabazi Brian",
+      "email": "mbabazi@ucu.ac.ug",
+      "student_id": "S23B13/110",
+      "phone": "+256754555666",
+      "password_hash": "$2a$10$lich/UsBY8BSYe1QsZL6A.W.wqJEJ1/TfOINnuV75ODUaBDbvPN0O",
+      "role": "student",
+      "created_at": "2026-11-25T19:35:23.109Z"
+    }
+  ],
+  "items": [
+    {
+      "id": 1,
+      "user_id": 3,
+      "type": "found",
+      "title": "Keys with Blue Keyring",
+      "category": "Keys",
+      "public_description": "Set of brass keys attached to a blue oval keyring found underneath a lecture chair in N5B. Handed over to the N5B Departmental Office.",
+      "identifying_details": "Back of keyring is inscribed with \"Okello K. - Room 14 Premium Hostel\". Keys include one Yale padlock key with red rubber cap.",
+      "campus_location": "N5B Lecture Hall",
+      "date_incident": "2026-11-20",
+      "image_url": "https://images.unsplash.com/photo-1582139329536-e7284fece509?w=600&auto=format&fit=crop&q=80",
+      "status": "claimed_pending_review",
+      "returned_at": null,
+      "created_at": "2026-11-20T10:30:00.000Z"
+    },
+    {
+      "id": 2,
+      "user_id": 2,
+      "type": "lost",
+      "title": "Missing Hostel & Room Keys",
+      "category": "Keys",
+      "public_description": "Lost a bunch of keys after attending Health and Wholeness lecture in N5B, eating at Touch of Class Restaurant, and revising at Hamu Mukasa Library. Has a distinct blue keyring.",
+      "identifying_details": null,
+      "campus_location": "N5B Lecture Hall",
+      "date_incident": "2026-11-20",
+      "image_url": null,
+      "status": "open",
+      "returned_at": null,
+      "created_at": "2026-11-20T11:15:00.000Z"
+    },
+    {
+      "id": 3,
+      "user_id": 4,
+      "type": "found",
+      "title": "HP 65W Blue-Pin Laptop Charger",
+      "category": "Electronics",
+      "public_description": "Black original HP 65W smart AC adapter with blue tip barrel connector left on the corner dining table.",
+      "identifying_details": "Serial number ending in CN-8823; blue electrical tape wrapped near the power brick joint.",
+      "campus_location": "Touch of Class Restaurant",
+      "date_incident": "2026-11-21",
+      "image_url": "https://images.unsplash.com/photo-1544652478-6653e09f18a2?w=600&auto=format&fit=crop&q=80",
+      "status": "open",
+      "returned_at": null,
+      "created_at": "2026-11-21T14:20:00.000Z"
+    },
+    {
+      "id": 4,
+      "user_id": 2,
+      "type": "lost",
+      "title": "A4 Spiral Notebook - CSC1202 Notes",
+      "category": "Books & Stationery",
+      "public_description": "Hardcover blue spiral notebook containing comprehensive lecture notes and assignment drafts for Web & Mobile Development.",
+      "identifying_details": null,
+      "campus_location": "Hamu Mukasa Library",
+      "date_incident": "2026-11-22",
+      "image_url": null,
+      "status": "open",
+      "returned_at": null,
+      "created_at": "2026-11-22T16:00:00.000Z"
+    },
+    {
+      "id": 5,
+      "user_id": 3,
+      "type": "found",
+      "title": "UCU Student ID Card - Faculty of Social Sciences",
+      "category": "ID & Documents",
+      "public_description": "Plastic UCU student identity card picked up outside the campus chapel lawn.",
+      "identifying_details": "Student ID: S22B11/014, Name: Ainomugisha Sarah, Year 2.",
+      "campus_location": "Main Campus Hall",
+      "date_incident": "2026-11-18",
+      "image_url": null,
+      "status": "returned",
+      "returned_at": "2026-11-19T14:30:00.000Z",
+      "created_at": "2026-11-18T09:00:00.000Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": 1,
+      "item_id": 5,
+      "claimant_id": 4,
+      "claim_evidence": "Belongs to my study partner Sarah Ainomugisha who requested me to collect it.",
+      "contact_phone": "+256754555666",
+      "status": "completed",
+      "admin_notes": "Verified student card registration. Returned to claimant.",
+      "reviewed_by": 1,
+      "reviewed_at": "2026-11-19 14:30:00",
+      "created_at": "2026-11-18T12:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "item_id": 1,
+      "claimant_id": 2,
+      "claim_evidence": "Inscribed on back: Okello K. - Room 14 Premium Hostel",
+      "contact_phone": "+256772111222",
+      "status": "pending",
+      "admin_notes": null,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "created_at": "2026-11-25T19:44:29.814Z"
+    }
+  ],
+  "nextUserId": 5,
+  "nextItemId": 6,
+  "nextClaimId": 3
+}
