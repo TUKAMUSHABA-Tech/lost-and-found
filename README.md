@@ -17,6 +17,12 @@ Using the exam case study:
 
 ---
 
+## 🌐 Deployed Application (Live Demo)
+- **Live GitHub Pages URL:** [https://tukamushaba-tech.github.io/lost-and-found/](https://tukamushaba-tech.github.io/lost-and-found/)
+- **GitHub Repository:** [https://github.com/TUKAMUSHABA-Tech/lost-and-found](https://github.com/TUKAMUSHABA-Tech/lost-and-found)
+
+---
+
 ## 🛠️ Technology Stack
 - **Frontend:** React 18, React Router v6, Lucide Icons, Accessible Semantic CSS (WCAG 2.1 AA compliant).
 - **Backend:** Node.js, Express.js REST API, JWT Authentication, Multer file handling.
