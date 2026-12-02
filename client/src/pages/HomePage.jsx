@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import FilterBar from '../components/FilterBar';
 import ItemCard from '../components/ItemCard';
 import ClaimModal from '../components/ClaimModal';
 import HowItWorksSection from '../components/HowItWorksSection';
-import { Sparkles, Shield, AlertTriangle, CheckCircle, Search, RefreshCw } from 'lucide-react';
+import { Sparkles, Shield, AlertTriangle, CheckCircle, Search, RefreshCw, PlusCircle, UserPlus } from 'lucide-react';
 
 export default function HomePage() {
   const { user, token } = useAuth();
@@ -103,10 +103,37 @@ export default function HomePage() {
               Uganda Christian University Campus Lost &amp; Found Portal
             </h1>
             
-            <p style={{ fontSize: '1.05rem', color: '#e2e8f0', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+            <p style={{ fontSize: '1.05rem', color: '#e2e8f0', lineHeight: 1.6, marginBottom: '1.35rem' }}>
               A centralized, confidential campus verification platform solving fragmented WhatsApp notifications. 
               Search listings across Hamu Mukasa Library, N5B, Touch of Class, and hostels, and submit private proof of ownership to claim your belongings safely.
             </p>
+
+            {/* Primary Mobile & Desktop Quick Action Buttons */}
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+              <Link
+                to="/report?type=found"
+                className="btn"
+                style={{ backgroundColor: '#ffffff', color: 'var(--primary)', fontWeight: 700 }}
+              >
+                <PlusCircle size={18} /> I Picked / Found an Item
+              </Link>
+              <Link
+                to="/report?type=lost"
+                className="btn"
+                style={{ backgroundColor: 'var(--accent-gold)', color: '#ffffff', fontWeight: 700 }}
+              >
+                <AlertTriangle size={18} /> I Lost an Item
+              </Link>
+              {!user && (
+                <Link
+                  to="/register"
+                  className="btn"
+                  style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.45)', fontWeight: 700 }}
+                >
+                  <UserPlus size={18} /> Register Account
+                </Link>
+              )}
+            </div>
 
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
               <div style={{ backgroundColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)', padding: '0.75rem 1.25rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.2)' }}>

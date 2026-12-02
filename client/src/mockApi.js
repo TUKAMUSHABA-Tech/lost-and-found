@@ -190,22 +190,36 @@ async function handleMockRequest(urlStr, options) {
 
   // 1. AUTH
   if (path === '/api/auth/login' && method === 'POST') {
-    const { email } = body;
+    const { email, password } = body;
     const user = db.users.find(u => u.email.toLowerCase() === (email || '').toLowerCase().trim());
     if (!user) {
       return jsonResponse({ success: false, error: 'Invalid email or password.' }, 401);
     }
+    const expectedPassword = user.mock_password || 'Password123!';
+    if (password !== expectedPassword) {
+      return jsonResponse({ success: false, error: 'Invalid email or password.' }, 401);
+    }
+    const { mock_password, ...safeUser } = user;
     const fakeToken = `mock-token-${user.id}`;
     return jsonResponse({
       success: true,
       token: fakeToken,
-      user
+      user: safeUser
     });
   }
 
   if (path === '/api/auth/register' && method === 'POST') {
-    const { name, email, student_id, phone } = body;
-    const existing = db.users.find(u => u.email.toLowerCase() === (email || '').toLowerCase().trim());
+    const { name, email, student_id, phone, password } = body;
+    if (!name || name.trim().length < 2) {
+      return jsonResponse({ success: false, error: 'Full name is required (minimum 2 characters).' }, 400);
+    }
+    if (!email || !email.includes('@')) {
+      return jsonResponse({ success: false, error: 'A valid email address is required.' }, 400);
+    }
+    if (!password || password.length < 6) {
+      return jsonResponse({ success: false, error: 'Password must be at least 6 characters long.' }, 400);
+    }
+    const existing = db.users.find(u => u.email.toLowerCase() === email.toLowerCase().trim());
     if (existing) {
       return jsonResponse({ success: false, error: 'Email already registered.' }, 409);
     }
@@ -215,14 +229,16 @@ async function handleMockRequest(urlStr, options) {
       email: email.trim().toLowerCase(),
       student_id: student_id || null,
       phone: phone || null,
+      mock_password: password,
       role: 'student'
     };
     db.users.push(newUser);
     saveDb(db);
+    const { mock_password, ...safeUser } = newUser;
     return jsonResponse({
       success: true,
       token: `mock-token-${newUser.id}`,
-      user: newUser
+      user: safeUser
     }, 201);
   }
 
@@ -486,6 +502,14 @@ async function handleMockRequest(urlStr, options) {
     }
     saveDb(db);
     return jsonResponse({ success: true, returned_at: itm.returned_at });
+  }
+
+  // 5. UPLOAD (compressed mobile camera / gallery image)
+  if (path === '/api/upload' && method === 'POST') {
+    if (!body.imageBase64) {
+      return jsonResponse({ success: false, error: 'No image provided.' }, 400);
+    }
+    return jsonResponse({ success: true, url: body.imageBase64 });
   }
 
   return jsonResponse({ success: false, error: 'Not found in mock API' }, 404);

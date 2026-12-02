@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LogIn, Sparkles, AlertCircle, Lock, Mail } from 'lucide-react';
 
 export default function LoginPage() {
   const { login, quickLoginAs } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = searchParams.get('redirect') || '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,7 +26,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/');
+      navigate(redirectTarget);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -37,7 +39,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await quickLoginAs(personaEmail);
-      navigate('/');
+      navigate(redirectTarget);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -46,8 +48,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="container" style={{ maxWidth: '520px', padding: '3rem 1.25rem' }}>
-      <div className="card" style={{ padding: '2.25rem' }}>
+    <div className="container" style={{ maxWidth: '520px', padding: '1.5rem 1rem' }}>
+      <div className="card">
         
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <div style={{
@@ -180,7 +182,7 @@ export default function LoginPage() {
 
         <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.9rem', color: 'var(--text-light)' }}>
           Don't have an account yet?{' '}
-          <Link to="/register" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+          <Link to={redirectTarget !== '/' ? `/register?redirect=${encodeURIComponent(redirectTarget)}` : '/register'} style={{ color: 'var(--primary)', fontWeight: 600 }}>
             Register as a Student
           </Link>
         </div>

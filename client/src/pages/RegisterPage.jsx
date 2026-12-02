@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { UserPlus, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { UserPlus, AlertCircle } from 'lucide-react';
 
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = searchParams.get('redirect') || '/';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -48,7 +50,7 @@ export default function RegisterPage() {
         password,
         confirmPassword
       });
-      navigate('/');
+      navigate(redirectTarget);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -57,8 +59,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="container" style={{ maxWidth: '580px', padding: '3rem 1.25rem' }}>
-      <div className="card" style={{ padding: '2.25rem' }}>
+    <div className="container" style={{ maxWidth: '580px', padding: '1.5rem 1rem' }}>
+      <div className="card">
         
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <div style={{
@@ -101,6 +103,7 @@ export default function RegisterPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Okello Kenneth"
+              autoComplete="name"
               required
             />
           </div>
@@ -112,15 +115,17 @@ export default function RegisterPage() {
             <input
               id="reg_email"
               type="email"
+              inputMode="email"
               className="form-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="okello@ucu.ac.ug"
+              autoComplete="email"
               required
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-grid-2">
             <div className="form-group">
               <label htmlFor="reg_student_id" className="form-label">
                 Student ID Number
@@ -142,15 +147,17 @@ export default function RegisterPage() {
               <input
                 id="reg_phone"
                 type="tel"
+                inputMode="tel"
                 className="form-input"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+256772123456"
+                autoComplete="tel"
               />
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-grid-2">
             <div className="form-group">
               <label htmlFor="reg_password" className="form-label">
                 Password <span style={{ color: 'var(--danger)' }}>*</span>
@@ -162,6 +169,7 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
+                autoComplete="new-password"
                 required
               />
             </div>
@@ -177,6 +185,7 @@ export default function RegisterPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm password"
+                autoComplete="new-password"
                 required
               />
             </div>
@@ -194,7 +203,7 @@ export default function RegisterPage() {
 
         <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.9rem', color: 'var(--text-light)' }}>
           Already have an account?{' '}
-          <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+          <Link to={redirectTarget !== '/' ? `/login?redirect=${encodeURIComponent(redirectTarget)}` : '/login'} style={{ color: 'var(--primary)', fontWeight: 600 }}>
             Sign in here
           </Link>
         </div>

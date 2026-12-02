@@ -3,6 +3,7 @@ import { HashRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import MobileBottomNav from './components/MobileBottomNav';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -52,6 +53,7 @@ export default function App() {
           </main>
 
           <Footer />
+          <MobileBottomNav />
         </div>
       </Router>
     </AuthProvider>

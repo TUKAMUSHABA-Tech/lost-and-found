@@ -6,9 +6,9 @@
       "email": "admin@ucu.ac.ug",
       "student_id": "ADM/2026/01",
       "phone": "+256701000001",
-      "password_hash": "$2a$10$lich/UsBY8BSYe1QsZL6A.W.wqJEJ1/TfOINnuV75ODUaBDbvPN0O",
+      "password_hash": "$2a$10$j.Ebw8eGfCWMQTY7xcpDcuWaY81BXNhBmRaFYo7oBapWFeShVDuFW",
       "role": "admin",
-      "created_at": "2026-11-25T19:35:23.108Z"
+      "created_at": "2026-12-02T15:49:14.092Z"
     },
     {
       "id": 2,
@@ -16,9 +16,9 @@
       "email": "okello@ucu.ac.ug",
       "student_id": "S23B14/042",
       "phone": "+256772111222",
-      "password_hash": "$2a$10$lich/UsBY8BSYe1QsZL6A.W.wqJEJ1/TfOINnuV75ODUaBDbvPN0O",
+      "password_hash": "$2a$10$j.Ebw8eGfCWMQTY7xcpDcuWaY81BXNhBmRaFYo7oBapWFeShVDuFW",
       "role": "student",
-      "created_at": "2026-11-25T19:35:23.109Z"
+      "created_at": "2026-12-02T15:49:14.094Z"
     },
     {
       "id": 3,
@@ -26,9 +26,9 @@
       "email": "namusoke@ucu.ac.ug",
       "student_id": "S23B14/089",
       "phone": "+256783333444",
-      "password_hash": "$2a$10$lich/UsBY8BSYe1QsZL6A.W.wqJEJ1/TfOINnuV75ODUaBDbvPN0O",
+      "password_hash": "$2a$10$j.Ebw8eGfCWMQTY7xcpDcuWaY81BXNhBmRaFYo7oBapWFeShVDuFW",
       "role": "student",
-      "created_at": "2026-11-25T19:35:23.109Z"
+      "created_at": "2026-12-02T15:49:14.094Z"
     },
     {
       "id": 4,
@@ -36,9 +36,9 @@
       "email": "mbabazi@ucu.ac.ug",
       "student_id": "S23B13/110",
       "phone": "+256754555666",
-      "password_hash": "$2a$10$lich/UsBY8BSYe1QsZL6A.W.wqJEJ1/TfOINnuV75ODUaBDbvPN0O",
+      "password_hash": "$2a$10$j.Ebw8eGfCWMQTY7xcpDcuWaY81BXNhBmRaFYo7oBapWFeShVDuFW",
       "role": "student",
-      "created_at": "2026-11-25T19:35:23.109Z"
+      "created_at": "2026-12-02T15:49:14.094Z"
     }
   ],
   "items": [
@@ -53,7 +53,7 @@
       "campus_location": "N5B Lecture Hall",
       "date_incident": "2026-11-20",
       "image_url": "https://images.unsplash.com/photo-1582139329536-e7284fece509?w=600&auto=format&fit=crop&q=80",
-      "status": "claimed_pending_review",
+      "status": "open",
       "returned_at": null,
       "created_at": "2026-11-20T10:30:00.000Z"
     },
@@ -130,21 +130,9 @@
       "reviewed_by": 1,
       "reviewed_at": "2026-11-19 14:30:00",
       "created_at": "2026-11-18T12:00:00.000Z"
-    },
-    {
-      "id": 2,
-      "item_id": 1,
-      "claimant_id": 2,
-      "claim_evidence": "Inscribed on back: Okello K. - Room 14 Premium Hostel",
-      "contact_phone": "+256772111222",
-      "status": "pending",
-      "admin_notes": null,
-      "reviewed_by": null,
-      "reviewed_at": null,
-      "created_at": "2026-11-25T19:44:29.814Z"
     }
   ],
   "nextUserId": 5,
   "nextItemId": 6,
-  "nextClaimId": 3
+  "nextClaimId": 2
 }

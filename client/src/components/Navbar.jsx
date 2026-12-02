@@ -321,12 +321,37 @@ export default function Navbar() {
             💡 How It Works
           </Link>
           <Link 
-            to="/report" 
+            to="/report?type=found" 
             onClick={() => setMobileMenuOpen(false)}
-            style={{ color: 'white', textDecoration: 'none', padding: '0.5rem 0', fontWeight: 600 }}
+            style={{ color: 'white', textDecoration: 'none', padding: '0.6rem 0', fontWeight: 600 }}
           >
-            ➕ Report Lost or Found Item
+            🔍 I Picked / Found an Item
           </Link>
+          <Link 
+            to="/report?type=lost" 
+            onClick={() => setMobileMenuOpen(false)}
+            style={{ color: 'white', textDecoration: 'none', padding: '0.6rem 0', fontWeight: 600 }}
+          >
+            ⚠️ I Lost an Item
+          </Link>
+          {!user && (
+            <>
+              <Link 
+                to="/register" 
+                onClick={() => setMobileMenuOpen(false)}
+                style={{ color: '#fef08a', textDecoration: 'none', padding: '0.6rem 0', fontWeight: 700, borderTop: '1px solid rgba(255,255,255,0.12)', marginTop: '0.25rem' }}
+              >
+                📝 Register Student Account
+              </Link>
+              <Link 
+                to="/login" 
+                onClick={() => setMobileMenuOpen(false)}
+                style={{ color: 'white', textDecoration: 'none', padding: '0.6rem 0', fontWeight: 600 }}
+              >
+                🔑 Sign In
+              </Link>
+            </>
+          )}
           {user && (
             <>
               <Link 
