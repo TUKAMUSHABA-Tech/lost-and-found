@@ -1,63 +1,62 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { 
-  ShieldCheck, 
-  Database, 
-  CheckCircle2, 
-  XCircle, 
-  Clock, 
-  AlertCircle, 
-  Eye, 
-  Lock, 
-  Search, 
-  ArrowRight,
+import ClaimReviewModal from '../components/ClaimReviewModal';
+import ConfirmReturnModal from '../components/ConfirmReturnModal';
+import {
+  ShieldCheck,
+  Database,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
   PackageCheck
 } from 'lucide-react';
 
+const CLAIM_FILTERS = [
+  { key: 'all', label: 'All Claims' },
+  { key: 'pending', label: 'Pending Review' },
+  { key: 'approved', label: 'Approved (Ready for Return)' },
+  { key: 'completed', label: 'Returned' },
+  { key: 'rejected', label: 'Rejected' }
+];
+
 export default function AdminDashboardPage() {
-  const { user, token, isAdmin } = useAuth();
-  
+  const { token, isAdmin } = useAuth();
+
   const [stats, setStats] = useState(null);
   const [storageMode, setStorageMode] = useState('');
   const [claims, setClaims] = useState([]);
   const [items, setItems] = useState([]);
+  const [claimFilter, setClaimFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [feedbackMsg, setFeedbackMsg] = useState('');
 
-  // Review Modal State
+  // Modal state
   const [reviewingClaim, setReviewingClaim] = useState(null);
-  const [decision, setDecision] = useState('approve');
-  const [adminNotes, setAdminNotes] = useState('');
-  const [submittingReview, setSubmittingReview] = useState(false);
+  const [returningItem, setReturningItem] = useState(null);
 
   const fetchAdminData = async () => {
     setLoading(true);
     setError('');
     try {
-      // 1. Stats
-      const statsRes = await fetch('/api/admin/overview', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const [statsRes, claimsRes, itemsRes] = await Promise.all([
+        fetch('/api/admin/overview', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/admin/claims', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/items', { headers: { Authorization: `Bearer ${token}` } })
+      ]);
+
       const statsData = await statsRes.json();
       if (statsData.success) {
         setStats(statsData.stats);
         setStorageMode(statsData.storageMode);
       }
 
-      // 2. Claims
-      const claimsRes = await fetch('/api/admin/claims', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
       const claimsData = await claimsRes.json();
       if (claimsData.success) {
         setClaims(claimsData.claims);
       }
 
-      // 3. Items
-      const itemsRes = await fetch('/api/items', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
       const itemsData = await itemsRes.json();
       if (itemsData.success) {
         setItems(itemsData.items);
@@ -77,215 +76,301 @@ export default function AdminDashboardPage() {
 
   if (!isAdmin) {
     return (
-      <div className="container" style={{ padding: '3rem 1rem', maxWidth: '600px' }}>
-        <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>
+      <div className="container" style={{ padding: '2.5rem 1rem', maxWidth: '600px' }}>
+        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
           <AlertCircle size={44} color="var(--danger)" style={{ margin: '0 auto 1rem' }} />
-          <h2 style={{ color: 'var(--danger)', marginBottom: '0.5rem' }}>Administrator Access Denied</h2>
+          <h1 style={{ fontSize: '1.5rem', color: 'var(--danger)', marginBottom: '0.5rem' }}>
+            Administrator Access Required
+          </h1>
           <p style={{ color: 'var(--text-light)', marginBottom: '1.5rem' }}>
-            This portal is restricted to authorized UCU Lost and Found Administrators.
+            Claim review and return confirmation are restricted to authorized UCU Lost and Found Administrators.
           </p>
-          <Link to="/" className="btn btn-primary">Return to Homepage</Link>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link to="/login" className="btn btn-primary">Sign In as Admin</Link>
+            <Link to="/" className="btn btn-outline">Return to Homepage</Link>
+          </div>
         </div>
       </div>
     );
   }
 
   const openReviewModal = async (claim) => {
+    setError('');
     try {
-      // Fetch full claim details with item's confidential clues
       const res = await fetch(`/api/claims/${claim.id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
       if (data.success) {
         setReviewingClaim(data.claim);
-        setDecision('approve');
-        setAdminNotes(
-          `Claim approved. Please collect your item from the Departmental Office in N5B (Mon-Fri 8:30 AM - 4:30 PM). Bring your student identity card for physical handover.`
-        );
+      } else {
+        setError(data.error || 'Failed to load claim details.');
       }
     } catch (e) {
-      alert('Error fetching claim: ' + e.message);
+      setError('Error fetching claim: ' + e.message);
     }
   };
 
-  const handleDecisionSubmit = async (e) => {
-    e.preventDefault();
-    if (!adminNotes || adminNotes.trim().length < 5) {
-      alert('Please provide decision instructions/reason (at least 5 characters).');
-      return;
-    }
-
-    setSubmittingReview(true);
-    try {
-      const res = await fetch(`/api/admin/claims/${reviewingClaim.id}/review`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          decision,
-          admin_notes: adminNotes.trim()
-        })
-      });
-      const data = await res.json();
-      if (!data.success) throw new Error(data.error);
-
-      alert(`Claim #${reviewingClaim.id} successfully marked as ${decision === 'approve' ? 'Approved for Collection' : 'Rejected'}.`);
-      setReviewingClaim(null);
-      fetchAdminData();
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setSubmittingReview(false);
+  const renderClaimStatusBadge = (status) => {
+    switch (status) {
+      case 'pending':
+        return <span className="badge badge-claimed">Pending Review</span>;
+      case 'approved':
+        return <span className="badge badge-open">Approved for Collection</span>;
+      case 'rejected':
+        return <span className="badge badge-lost">Rejected</span>;
+      case 'completed':
+        return <span className="badge badge-returned">Returned</span>;
+      default:
+        return <span className="badge">{status}</span>;
     }
   };
 
-  const handleConfirmItemReturn = async (itemId) => {
-    if (!window.confirm('Confirm that the owner has physically collected this item and verified their identity? This will close all claims permanently.')) {
-      return;
-    }
-    try {
-      const res = await fetch(`/api/admin/items/${itemId}/confirm-return`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ notes: 'Physically collected at N5B office with student ID verification.' })
-      });
-      const data = await res.json();
-      if (!data.success) throw new Error(data.error);
-      alert('Item marked as returned and closed.');
-      fetchAdminData();
-    } catch (e) {
-      alert(e.message);
+  const renderItemStatusBadge = (status) => {
+    switch (status) {
+      case 'open':
+        return <span className="badge badge-open">Open</span>;
+      case 'claimed_pending_review':
+        return <span className="badge badge-claimed">Pending Claim</span>;
+      case 'approved_for_collection':
+        return <span className="badge" style={{ backgroundColor: '#fef3c7', color: '#b45309' }}>Approved for Collection</span>;
+      case 'returned':
+        return <span className="badge badge-returned">Returned</span>;
+      default:
+        return <span className="badge">{status}</span>;
     }
   };
+
+  const filteredClaims = claimFilter === 'all'
+    ? claims
+    : claims.filter((c) => c.status === claimFilter);
 
   return (
-    <div className="container" style={{ padding: '2rem 1.25rem' }}>
-      
-      {/* Title */}
+    <div className="container" style={{ padding: '1.5rem 1.25rem' }}>
+
+      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
         <div>
-          <h1 style={{ fontSize: '2rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <ShieldCheck size={32} color="#b91c1c" /> UCU Administrator Console
+          <h1 style={{ fontSize: '1.85rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <ShieldCheck size={30} color="#b91c1c" /> Claim Review &amp; Return Console
           </h1>
           <p style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>
-            Review student ownership claims, compare private evidence, and confirm item handovers.
+            Review submitted claims, compare confidential evidence, approve or reject ownership, and confirm physical return.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#e2e8f0', padding: '0.4rem 0.8rem', borderRadius: '8px', fontSize: '0.85rem' }}>
-          <Database size={16} color="var(--primary)" />
-          <span>Storage Engine: <strong>{storageMode === 'mysql' ? 'MySQL Database (ucu_lost_found)' : 'Persistent Local Storage'}</strong></span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#e2e8f0', padding: '0.4rem 0.8rem', borderRadius: '8px', fontSize: '0.82rem' }}>
+          <Database size={15} color="var(--primary)" />
+          <span>Storage: <strong>{storageMode === 'mysql' ? 'MySQL (ucu_lost_found)' : 'Persistent Store'}</strong></span>
         </div>
       </div>
 
+      {feedbackMsg && (
+        <div className="alert alert-success" role="status">
+          <CheckCircle2 size={18} />
+          <div>{feedbackMsg}</div>
+        </div>
+      )}
+
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          <AlertCircle size={18} />
+          <div>{error}</div>
+        </div>
+      )}
+
       {/* Metrics Row */}
       {stats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-          <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid var(--primary)' }}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Total Catalogued</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--primary)' }}>{stats.total}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.9rem', marginBottom: '2rem' }}>
+          <div className="card" style={{ padding: '1.1rem', borderLeft: '4px solid var(--primary)' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Total Catalogued</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary)' }}>{stats.total}</div>
           </div>
-          <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid #0284c7' }}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Found Items</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0284c7' }}>{stats.found_count}</div>
+          <div className="card" style={{ padding: '1.1rem', borderLeft: '4px solid #0284c7' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Found Items</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0284c7' }}>{stats.found_count}</div>
           </div>
-          <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid #b91c1c' }}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Lost Notices</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#b91c1c' }}>{stats.lost_count}</div>
+          <div className="card" style={{ padding: '1.1rem', borderLeft: '4px solid #b91c1c' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Lost Notices</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#b91c1c' }}>{stats.lost_count}</div>
           </div>
-          <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid #d97706' }}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Pending Claims</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#d97706' }}>{stats.pending_claims}</div>
+          <div className="card" style={{ padding: '1.1rem', borderLeft: '4px solid #d97706' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Pending Review</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#d97706' }}>{stats.pending_claims}</div>
           </div>
-          <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid #16a34a' }}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Safely Returned</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#16a34a' }}>{stats.returned_count}</div>
+          <div className="card" style={{ padding: '1.1rem', borderLeft: '4px solid #16a34a' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>Safely Returned</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#16a34a' }}>{stats.returned_count}</div>
           </div>
         </div>
       )}
 
-      {/* Claims Management Section */}
-      <section style={{ marginBottom: '3rem' }}>
-        <h2 style={{ fontSize: '1.4rem', color: 'var(--primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Clock size={20} /> Submitted Student Ownership Claims ({claims.length})
-        </h2>
+      {/* Claim Review Section */}
+      <section style={{ marginBottom: '2.5rem' }} aria-labelledby="claim-review-heading">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+          <h2 id="claim-review-heading" style={{ fontSize: '1.35rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Clock size={20} /> Claim Review Queue ({filteredClaims.length})
+          </h2>
 
-        {claims.length === 0 ? (
+          {/* Filter Tabs */}
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }} role="tablist" aria-label="Filter claims by status">
+            {CLAIM_FILTERS.map((f) => {
+              const count = f.key === 'all' ? claims.length : claims.filter((c) => c.status === f.key).length;
+              const active = claimFilter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setClaimFilter(f.key)}
+                  className={`btn btn-sm ${active ? 'btn-primary' : 'btn-outline'}`}
+                >
+                  {f.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {loading ? (
           <div className="card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-light)' }}>
-            No claims have been submitted yet.
+            Loading claims and items...
+          </div>
+        ) : filteredClaims.length === 0 ? (
+          <div className="card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-light)' }}>
+            No claims match the selected filter.
           </div>
         ) : (
-          <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', textAlign: 'left' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid var(--border)' }}>
-                  <th style={{ padding: '0.85rem 1rem' }}>Claim ID</th>
-                  <th style={{ padding: '0.85rem 1rem' }}>Item</th>
-                  <th style={{ padding: '0.85rem 1rem' }}>Claimant</th>
-                  <th style={{ padding: '0.85rem 1rem' }}>Submitted Evidence</th>
-                  <th style={{ padding: '0.85rem 1rem' }}>Status</th>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {claims.map(c => (
-                  <tr key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.85rem 1rem', fontWeight: 700 }}>#{c.id}</td>
-                    <td style={{ padding: '0.85rem 1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
-                        <span className={`badge ${c.item_type === 'lost' ? 'badge-lost' : 'badge-found'}`}>
-                          {c.item_type === 'lost' ? 'Lost' : 'Found'}
-                        </span>
-                        <Link to={`/items/${c.item_id}`} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>
-                          {c.item_title}
-                        </Link>
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>{c.item_location}</div>
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem' }}>
-                      <div style={{ fontWeight: 600 }}>{c.claimant_name}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>{c.claimant_student_id} • {c.contact_phone || c.claimant_email}</div>
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', maxWidth: '320px' }}>
-                      <div style={{ fontSize: '0.85rem', color: '#334155', fontStyle: 'italic', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        "{c.claim_evidence}"
-                      </div>
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem' }}>
-                      {c.status === 'pending' && <span className="badge badge-claimed">Pending Review</span>}
-                      {c.status === 'approved' && <span className="badge badge-open">Approved</span>}
-                      {c.status === 'rejected' && <span className="badge badge-lost">Rejected</span>}
-                      {c.status === 'completed' && <span className="badge badge-returned">Returned</span>}
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
-                      <button
-                        onClick={() => openReviewModal(c)}
-                        className="btn btn-primary btn-sm"
-                      >
-                        Review Evidence
-                      </button>
-                    </td>
+          <>
+            {/* Desktop Table */}
+            <div className="card admin-desktop-table" style={{ padding: 0, overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', textAlign: 'left' }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid var(--border)' }}>
+                    <th style={{ padding: '0.85rem 1rem' }}>Claim ID</th>
+                    <th style={{ padding: '0.85rem 1rem' }}>Item</th>
+                    <th style={{ padding: '0.85rem 1rem' }}>Claimant</th>
+                    <th style={{ padding: '0.85rem 1rem' }}>Submitted Evidence</th>
+                    <th style={{ padding: '0.85rem 1rem' }}>Status</th>
+                    <th style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>Review &amp; Return</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filteredClaims.map((c) => (
+                    <tr key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                      <td style={{ padding: '0.85rem 1rem', fontWeight: 700 }}>#{c.id}</td>
+                      <td style={{ padding: '0.85rem 1rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                          <span className={`badge ${c.item_type === 'lost' ? 'badge-lost' : 'badge-found'}`}>
+                            {c.item_type === 'lost' ? 'Lost' : 'Found'}
+                          </span>
+                          <Link to={`/items/${c.item_id}`} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>
+                            {c.item_title}
+                          </Link>
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>{c.item_location}</div>
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem' }}>
+                        <div style={{ fontWeight: 600 }}>{c.claimant_name}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>{c.claimant_student_id} • {c.contact_phone || c.claimant_email}</div>
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', maxWidth: '300px' }}>
+                        <div style={{ fontSize: '0.85rem', color: '#334155', fontStyle: 'italic', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                          &ldquo;{c.claim_evidence}&rdquo;
+                        </div>
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem' }}>
+                        {renderClaimStatusBadge(c.status)}
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          {c.status === 'approved' && (
+                            <button
+                              type="button"
+                              onClick={() => setReturningItem({ id: c.item_id, title: c.item_title })}
+                              className="btn btn-success btn-sm"
+                            >
+                              <CheckCircle2 size={14} /> Confirm Return
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openReviewModal(c)}
+                            className="btn btn-primary btn-sm"
+                          >
+                            {c.status === 'pending' ? 'Review Claim' : 'View / Edit Review'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="admin-mobile-cards">
+              {filteredClaims.map((c) => (
+                <div key={c.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <span style={{ fontWeight: 700, color: 'var(--primary)' }}>Claim #{c.id}</span>
+                      <span className={`badge ${c.item_type === 'lost' ? 'badge-lost' : 'badge-found'}`}>
+                        {c.item_type === 'lost' ? 'Lost' : 'Found'}
+                      </span>
+                    </div>
+                    {renderClaimStatusBadge(c.status)}
+                  </div>
+
+                  <div>
+                    <Link to={`/items/${c.item_id}`} style={{ color: 'var(--primary)', fontWeight: 700, fontSize: '1.02rem', textDecoration: 'none' }}>
+                      {c.item_title}
+                    </Link>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-light)' }}>
+                      Claimant: <strong>{c.claimant_name}</strong> ({c.contact_phone || c.claimant_email})
+                    </div>
+                  </div>
+
+                  <div style={{ backgroundColor: '#f8fafc', padding: '0.65rem 0.75rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem', fontStyle: 'italic', color: '#334155' }}>
+                    &ldquo;{c.claim_evidence}&rdquo;
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => openReviewModal(c)}
+                      className="btn btn-primary btn-sm"
+                      style={{ flex: 1 }}
+                    >
+                      {c.status === 'pending' ? 'Review Claim' : 'View / Edit Review'}
+                    </button>
+                    {c.status === 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => setReturningItem({ id: c.item_id, title: c.item_title })}
+                        className="btn btn-success btn-sm"
+                        style={{ flex: 1 }}
+                      >
+                        <CheckCircle2 size={14} /> Confirm Return
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </section>
 
-      {/* Item Returns Quick Actions Section */}
-      <section>
-        <h2 style={{ fontSize: '1.4rem', color: 'var(--primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <PackageCheck size={20} /> Items Approved for Collection / Pending Handover
+      {/* Item Return Confirmation Section */}
+      <section aria-labelledby="item-return-heading">
+        <h2 id="item-return-heading" style={{ fontSize: '1.35rem', color: 'var(--primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <PackageCheck size={20} /> Item Handover &amp; Return Confirmation
         </h2>
 
-        <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
+        {/* Desktop Table */}
+        <div className="card admin-desktop-table" style={{ padding: 0, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', textAlign: 'left' }}>
             <thead>
               <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid var(--border)' }}>
@@ -294,14 +379,18 @@ export default function AdminDashboardPage() {
                 <th style={{ padding: '0.85rem 1rem' }}>Type</th>
                 <th style={{ padding: '0.85rem 1rem' }}>Location</th>
                 <th style={{ padding: '0.85rem 1rem' }}>Status</th>
-                <th style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>Handover Action</th>
+                <th style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>Return Action</th>
               </tr>
             </thead>
             <tbody>
-              {items.map(item => (
+              {items.map((item) => (
                 <tr key={item.id} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={{ padding: '0.85rem 1rem', fontWeight: 700 }}>#{item.id}</td>
-                  <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>{item.title}</td>
+                  <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>
+                    <Link to={`/items/${item.id}`} style={{ color: 'var(--primary)', textDecoration: 'none' }}>
+                      {item.title}
+                    </Link>
+                  </td>
                   <td style={{ padding: '0.85rem 1rem' }}>
                     <span className={`badge ${item.type === 'lost' ? 'badge-lost' : 'badge-found'}`}>
                       {item.type}
@@ -309,18 +398,16 @@ export default function AdminDashboardPage() {
                   </td>
                   <td style={{ padding: '0.85rem 1rem' }}>{item.campus_location}</td>
                   <td style={{ padding: '0.85rem 1rem' }}>
-                    {item.status === 'open' && <span className="badge badge-open">Open</span>}
-                    {item.status === 'claimed_pending_review' && <span className="badge badge-claimed">Pending Claim</span>}
-                    {item.status === 'approved_for_collection' && <span className="badge" style={{ backgroundColor: '#fef3c7', color: '#b45309' }}>Approved for Collection</span>}
-                    {item.status === 'returned' && <span className="badge badge-returned">Returned</span>}
+                    {renderItemStatusBadge(item.status)}
                   </td>
                   <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
                     {item.status !== 'returned' ? (
                       <button
-                        onClick={() => handleConfirmItemReturn(item.id)}
+                        type="button"
+                        onClick={() => setReturningItem(item)}
                         className="btn btn-success btn-sm"
                       >
-                        <CheckCircle2 size={14} /> Confirm Handover
+                        <CheckCircle2 size={14} /> Confirm Return
                       </button>
                     ) : (
                       <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 600 }}>
@@ -333,110 +420,70 @@ export default function AdminDashboardPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Mobile Cards */}
+        <div className="admin-mobile-cards">
+          {items.map((item) => (
+            <div key={item.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--primary)' }}>Item #{item.id}</span>
+                  <span className={`badge ${item.type === 'lost' ? 'badge-lost' : 'badge-found'}`}>{item.type}</span>
+                </div>
+                {renderItemStatusBadge(item.status)}
+              </div>
+              <div>
+                <Link to={`/items/${item.id}`} style={{ fontWeight: 700, color: 'var(--primary)', textDecoration: 'none' }}>
+                  {item.title}
+                </Link>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-light)' }}>{item.campus_location}</div>
+              </div>
+              {item.status !== 'returned' ? (
+                <button
+                  type="button"
+                  onClick={() => setReturningItem(item)}
+                  className="btn btn-success btn-sm"
+                  style={{ width: '100%' }}
+                >
+                  <CheckCircle2 size={15} /> Confirm Physical Return
+                </button>
+              ) : (
+                <div style={{ fontSize: '0.85rem', color: '#16a34a', fontWeight: 700 }}>
+                  ✓ Confirmed Returned
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* Review Modal Dialog */}
+      {/* Shared Claim Review Modal */}
       {reviewingClaim && (
-        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
-          <div className="modal-content" style={{ maxWidth: '640px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
-              <h2 id="review-modal-title" style={{ fontSize: '1.25rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldCheck size={22} color="#b91c1c" /> Review Claim #{reviewingClaim.id}
-              </h2>
-              <button onClick={() => setReviewingClaim(null)} className="btn btn-sm btn-outline">Close</button>
-            </div>
-
-            {/* Target Item */}
-            <div style={{ backgroundColor: '#f8fafc', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1.25rem' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-light)', textTransform: 'uppercase' }}>
-                Target {reviewingClaim.item_type === 'lost' ? 'Lost' : 'Found'} Item
-              </div>
-              <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--primary)' }}>{reviewingClaim.item_title}</div>
-              <div style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>Claimant: {reviewingClaim.claimant_name} ({reviewingClaim.claimant_email})</div>
-            </div>
-
-            {/* Side-by-side verification comparison */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem', marginBottom: '1.5rem' }}>
-              
-              {/* Reporter's Confidential Clue */}
-              <div style={{ backgroundColor: '#f0fdf4', border: '1.5px solid #86efac', padding: '0.85rem', borderRadius: '8px' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#166534', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem' }}>
-                  <Lock size={14} /> Reporter's Confidential Identifying Details:
-                </div>
-                <div style={{ fontSize: '0.9rem', color: '#14532d', fontWeight: 600 }}>
-                  {reviewingClaim.identifying_details || 'No private markings recorded by finder.'}
-                </div>
-              </div>
-
-              {/* Claimant's Proof */}
-              <div style={{ backgroundColor: '#eff6ff', border: '1.5px solid #93c5fd', padding: '0.85rem', borderRadius: '8px' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#1e40af', marginBottom: '0.3rem' }}>
-                  Claimant's Submitted Proof:
-                </div>
-                <div style={{ fontSize: '0.9rem', color: '#1e3a8a', fontStyle: 'italic' }}>
-                  "{reviewingClaim.claim_evidence}"
-                </div>
-              </div>
-            </div>
-
-            {/* Review Decision Form */}
-            <form onSubmit={handleDecisionSubmit}>
-              
-              <div className="form-group">
-                <label className="form-label">Review Decision</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                  <button
-                    type="button"
-                    className={`btn ${decision === 'approve' ? 'btn-success' : 'btn-outline'}`}
-                    onClick={() => {
-                      setDecision('approve');
-                      setAdminNotes('Claim approved. Please collect your item from the Departmental Office in N5B (Mon-Fri 8:30 AM - 4:30 PM). Bring your student identity card for physical handover.');
-                    }}
-                  >
-                    <CheckCircle2 size={16} /> Approve for Collection
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn ${decision === 'reject' ? 'btn-danger' : 'btn-outline'}`}
-                    onClick={() => {
-                      setDecision('reject');
-                      setAdminNotes('Claim declined. The submitted evidence does not match the confidential identifying marks on file. Please contact the administrator if you have further proof.');
-                    }}
-                  >
-                    <XCircle size={16} /> Reject Claim
-                  </button>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="admin_notes" className="form-label">
-                  Administrative Feedback &amp; Collection Instructions <span style={{ color: 'var(--danger)' }}>*</span>
-                </label>
-                <textarea
-                  id="admin_notes"
-                  rows="3"
-                  className="form-textarea"
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                  required
-                />
-                <span className="form-hint">This response will be visible to the student in their My Claims dashboard.</span>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.25rem' }}>
-                <button type="button" onClick={() => setReviewingClaim(null)} className="btn btn-outline" disabled={submittingReview}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={submittingReview}>
-                  {submittingReview ? 'Recording...' : 'Submit Decision'}
-                </button>
-              </div>
-
-            </form>
-          </div>
-        </div>
+        <ClaimReviewModal
+          claim={reviewingClaim}
+          token={token}
+          onClose={() => setReviewingClaim(null)}
+          onSuccess={(decision) => {
+            setFeedbackMsg(
+              `Claim #${reviewingClaim.id} marked as ${decision === 'approve' ? 'Approved for Collection' : 'Rejected'}.`
+            );
+            fetchAdminData();
+          }}
+        />
       )}
 
+      {/* Shared Confirm Return Modal */}
+      {returningItem && (
+        <ConfirmReturnModal
+          item={returningItem}
+          token={token}
+          onClose={() => setReturningItem(null)}
+          onSuccess={() => {
+            setFeedbackMsg(`Item #${returningItem.id} (${returningItem.title}) has been confirmed as returned and closed.`);
+            fetchAdminData();
+          }}
+        />
+      )}
     </div>
   );
 }

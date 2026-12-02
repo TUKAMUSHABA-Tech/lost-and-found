@@ -36,6 +36,7 @@ export default function App() {
               <Route path="/my-reports" element={<MyReportsPage />} />
               <Route path="/my-claims" element={<MyClaimsPage />} />
               <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/claim-review" element={<AdminDashboardPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/how-it-works" element={<HowItWorksPage />} />

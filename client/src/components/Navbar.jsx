@@ -169,7 +169,7 @@ export default function Navbar() {
                 gap: '0.4rem'
               }}
             >
-              <ShieldCheck size={18} /> Admin Portal
+              <ShieldCheck size={18} /> Claim Review &amp; Return
             </Link>
           )}
         </nav>
@@ -376,7 +376,7 @@ export default function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               style={{ color: '#fef08a', textDecoration: 'none', padding: '0.5rem 0', fontWeight: 700 }}
             >
-              🛡️ Administrator Portal
+              🛡️ Claim Review &amp; Return
             </Link>
           )}
         </nav>

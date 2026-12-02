@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ClaimModal from '../components/ClaimModal';
+import ClaimReviewModal from '../components/ClaimReviewModal';
+import ConfirmReturnModal from '../components/ConfirmReturnModal';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -26,7 +28,9 @@ export default function ItemDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showClaimModal, setShowClaimModal] = useState(false);
-  const [confirmingReturn, setConfirmingReturn] = useState(false);
+  const [reviewingClaim, setReviewingClaim] = useState(null);
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [actionNotice, setActionNotice] = useState('');
 
   const fetchItem = async () => {
     setLoading(true);
@@ -59,33 +63,6 @@ export default function ItemDetailPage() {
   useEffect(() => {
     fetchItem();
   }, [id, token]);
-
-  const handleConfirmReturn = async () => {
-    if (!window.confirm('Are you sure you want to mark this item as confirmed returned to its owner? This will close all claims permanently.')) {
-      return;
-    }
-    setConfirmingReturn(true);
-    try {
-      const res = await fetch(`/api/admin/items/${item.id}/confirm-return`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ notes: 'Handed over and verified in office.' })
-      });
-      const data = await res.json();
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to confirm return.');
-      }
-      alert('Item marked as returned successfully!');
-      fetchItem();
-    } catch (e) {
-      alert(e.message);
-    } finally {
-      setConfirmingReturn(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -254,9 +231,8 @@ export default function ItemDetailPage() {
 
             {isAdmin && item.status !== 'returned' && (
               <button
-                onClick={handleConfirmReturn}
+                onClick={() => setShowReturnModal(true)}
                 className="btn btn-success"
-                disabled={confirmingReturn}
               >
                 <CheckCircle2 size={18} /> Confirm Handover &amp; Return
               </button>
@@ -264,11 +240,18 @@ export default function ItemDetailPage() {
 
             {isAdmin && (
               <Link to="/admin" className="btn btn-outline">
-                Admin Console
+                Claim Review &amp; Return Console
               </Link>
             )}
           </div>
         </div>
+
+        {actionNotice && (
+          <div className="alert alert-success" role="status" style={{ marginTop: '1rem', marginBottom: 0 }}>
+            <CheckCircle2 size={18} />
+            <div>{actionNotice}</div>
+          </div>
+        )}
 
       </div>
 
@@ -280,7 +263,7 @@ export default function ItemDetailPage() {
           </h2>
           {isAdmin && (
             <Link to="/admin" className="btn btn-outline btn-sm">
-              Manage in Admin Console
+              Open Claim Review &amp; Return Console
             </Link>
           )}
         </div>
@@ -333,6 +316,32 @@ export default function ItemDetailPage() {
                         <strong>Admin Response:</strong> {c.admin_notes}
                       </div>
                     )}
+
+                    {isAdmin && item.status !== 'returned' && (
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.75rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)' }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => setReviewingClaim({
+                            ...c,
+                            item_title: item.title,
+                            item_type: item.type,
+                            identifying_details: item.identifying_details
+                          })}
+                        >
+                          <ShieldCheck size={14} /> {c.status === 'pending' ? 'Review Claim (Approve / Reject)' : 'Edit Review Decision'}
+                        </button>
+                        {c.status === 'approved' && (
+                          <button
+                            type="button"
+                            className="btn btn-success btn-sm"
+                            onClick={() => setShowReturnModal(true)}
+                          >
+                            <CheckCircle2 size={14} /> Confirm Return
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -350,7 +359,31 @@ export default function ItemDetailPage() {
           item={item}
           onClose={() => setShowClaimModal(false)}
           onSuccess={() => {
-            alert('Your claim has been submitted.');
+            setActionNotice('Your claim has been submitted for administrator review.');
+            fetchItem();
+          }}
+        />
+      )}
+
+      {reviewingClaim && (
+        <ClaimReviewModal
+          claim={reviewingClaim}
+          token={token}
+          onClose={() => setReviewingClaim(null)}
+          onSuccess={(decision) => {
+            setActionNotice(`Claim #${reviewingClaim.id} marked as ${decision === 'approve' ? 'Approved for Collection' : 'Rejected'}.`);
+            fetchItem();
+          }}
+        />
+      )}
+
+      {showReturnModal && (
+        <ConfirmReturnModal
+          item={item}
+          token={token}
+          onClose={() => setShowReturnModal(false)}
+          onSuccess={() => {
+            setActionNotice('Item confirmed as returned and closed.');
             fetchItem();
           }}
         />
