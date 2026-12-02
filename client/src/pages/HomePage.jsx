@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import FilterBar from '../components/FilterBar';
 import ItemCard from '../components/ItemCard';
 import ClaimModal from '../components/ClaimModal';
+import HowItWorksSection from '../components/HowItWorksSection';
 import { Sparkles, Shield, AlertTriangle, CheckCircle, Search, RefreshCw } from 'lucide-react';
 
 export default function HomePage() {
@@ -132,6 +133,9 @@ export default function HomePage() {
       {/* Main Browse Container */}
       <div className="container">
         
+        {/* How It Works Section */}
+        <HowItWorksSection compact />
+
         {/* Filter Controls */}
         <FilterBar 
           filters={filters} 

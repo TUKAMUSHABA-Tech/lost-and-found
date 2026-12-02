@@ -13,6 +13,7 @@ import MyClaimsPage from './pages/MyClaimsPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import HowItWorksPage from './pages/HowItWorksPage';
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
               <Route path="/admin" element={<AdminDashboardPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/how-it-works" element={<HowItWorksPage />} />
               <Route 
                 path="*" 
                 element={

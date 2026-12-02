@@ -12,7 +12,8 @@ import {
   Menu, 
   X,
   FileQuestion,
-  Sparkles
+  Sparkles,
+  HelpCircle
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -83,6 +84,22 @@ export default function Navbar() {
             }}
           >
             <Search size={18} /> Browse
+          </Link>
+
+          <Link 
+            to="/how-it-works" 
+            style={{ 
+              color: isActive('/how-it-works') ? '#ffffff' : '#cbd5e1', 
+              textDecoration: 'none', 
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              borderBottom: isActive('/how-it-works') ? '2px solid var(--accent-gold)' : '2px solid transparent',
+              paddingBottom: '0.2rem'
+            }}
+          >
+            <HelpCircle size={18} /> How It Works
           </Link>
 
           <Link 
@@ -295,6 +312,13 @@ export default function Navbar() {
             style={{ color: 'white', textDecoration: 'none', padding: '0.5rem 0', fontWeight: 600 }}
           >
             🔍 Browse Lost &amp; Found
+          </Link>
+          <Link 
+            to="/how-it-works" 
+            onClick={() => setMobileMenuOpen(false)}
+            style={{ color: 'white', textDecoration: 'none', padding: '0.5rem 0', fontWeight: 600 }}
+          >
+            💡 How It Works
           </Link>
           <Link 
             to="/report" 
