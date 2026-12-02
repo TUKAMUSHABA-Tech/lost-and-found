@@ -238,9 +238,14 @@ export default function AdminDashboardPage() {
                   <tr key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '0.85rem 1rem', fontWeight: 700 }}>#{c.id}</td>
                     <td style={{ padding: '0.85rem 1rem' }}>
-                      <Link to={`/items/${c.item_id}`} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>
-                        {c.item_title}
-                      </Link>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                        <span className={`badge ${c.item_type === 'lost' ? 'badge-lost' : 'badge-found'}`}>
+                          {c.item_type === 'lost' ? 'Lost' : 'Found'}
+                        </span>
+                        <Link to={`/items/${c.item_id}`} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>
+                          {c.item_title}
+                        </Link>
+                      </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>{c.item_location}</div>
                     </td>
                     <td style={{ padding: '0.85rem 1rem' }}>
@@ -343,7 +348,9 @@ export default function AdminDashboardPage() {
 
             {/* Target Item */}
             <div style={{ backgroundColor: '#f8fafc', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1.25rem' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-light)', textTransform: 'uppercase' }}>Target Found Item</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-light)', textTransform: 'uppercase' }}>
+                Target {reviewingClaim.item_type === 'lost' ? 'Lost' : 'Found'} Item
+              </div>
               <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--primary)' }}>{reviewingClaim.item_title}</div>
               <div style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>Claimant: {reviewingClaim.claimant_name} ({reviewingClaim.claimant_email})</div>
             </div>

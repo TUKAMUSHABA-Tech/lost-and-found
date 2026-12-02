@@ -321,6 +321,7 @@ const db = {
         SELECT i.id, i.user_id, i.type, i.title, i.category, i.public_description,
                i.campus_location, i.date_incident, i.image_url, i.status, i.returned_at, i.created_at,
                u.name as reporter_name,
+               (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id) as claims_count,
                CASE 
                  WHEN ? = 'admin' OR i.user_id = ? THEN i.identifying_details 
                  ELSE NULL 
@@ -378,9 +379,11 @@ const db = {
       .map(item => {
         const reporter = fallbackData.users.find(u => u.id === item.user_id);
         const canSeeDetails = userRole === 'admin' || (userId && item.user_id === parseInt(userId, 10));
+        const claimsCount = fallbackData.claims.filter(c => c.item_id === item.id).length;
         return {
           ...item,
           reporter_name: reporter ? reporter.name : 'Unknown',
+          claims_count: claimsCount,
           identifying_details: canSeeDetails ? item.identifying_details : null
         };
       })
@@ -392,6 +395,7 @@ const db = {
     if (!useFallback) {
       const sql = `
         SELECT i.*, u.name as reporter_name,
+               (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id) as claims_count,
                CASE 
                  WHEN ? = 'admin' OR i.user_id = ? THEN i.identifying_details 
                  ELSE NULL 
@@ -408,9 +412,11 @@ const db = {
     if (!item) return null;
     const reporter = fallbackData.users.find(u => u.id === item.user_id);
     const canSeeDetails = userRole === 'admin' || (userId && item.user_id === parseInt(userId, 10));
+    const claimsCount = fallbackData.claims.filter(c => c.item_id === item.id).length;
     return {
       ...item,
       reporter_name: reporter ? reporter.name : 'Unknown',
+      claims_count: claimsCount,
       identifying_details: canSeeDetails ? item.identifying_details : null
     };
   },
@@ -550,7 +556,7 @@ const db = {
     const claimId = parseInt(id, 10);
     if (!useFallback) {
       const [rows] = await pool.query(`
-        SELECT c.*, i.title as item_title, i.status as item_status, i.identifying_details,
+        SELECT c.*, i.title as item_title, i.type as item_type, i.status as item_status, i.identifying_details,
                u.name as claimant_name, u.email as claimant_email
         FROM claims c
         JOIN items i ON c.item_id = i.id
@@ -566,11 +572,54 @@ const db = {
     return {
       ...c,
       item_title: item ? item.title : '',
+      item_type: item ? item.type : 'found',
       item_status: item ? item.status : '',
       identifying_details: item ? item.identifying_details : null,
       claimant_name: claimant ? claimant.name : '',
       claimant_email: claimant ? claimant.email : ''
     };
+  },
+
+  async getItemClaimSummaries(itemId, userId, userRole) {
+    const id = parseInt(itemId, 10);
+    const uid = userId ? parseInt(userId, 10) : 0;
+    const isAdmin = userRole === 'admin';
+
+    if (!useFallback) {
+      const [rows] = await pool.query(`
+        SELECT c.id, c.item_id, c.claimant_id, c.status, c.created_at, c.reviewed_at,
+               u.name as claimant_name,
+               CASE WHEN ? OR c.claimant_id = ? THEN c.claim_evidence ELSE NULL END as claim_evidence,
+               CASE WHEN ? OR c.claimant_id = ? THEN c.contact_phone ELSE NULL END as contact_phone,
+               CASE WHEN ? OR c.claimant_id = ? THEN c.admin_notes ELSE NULL END as admin_notes
+        FROM claims c
+        JOIN users u ON c.claimant_id = u.id
+        WHERE c.item_id = ?
+        ORDER BY c.created_at DESC
+      `, [isAdmin, uid, isAdmin, uid, isAdmin, uid, id]);
+      return rows.map(r => ({ ...r, is_my_claim: uid > 0 && r.claimant_id === uid }));
+    }
+
+    return fallbackData.claims
+      .filter(c => c.item_id === id)
+      .map(c => {
+        const claimant = fallbackData.users.find(u => u.id === c.claimant_id);
+        const canViewPrivate = isAdmin || (uid > 0 && c.claimant_id === uid);
+        return {
+          id: c.id,
+          item_id: c.item_id,
+          claimant_id: c.claimant_id,
+          claimant_name: claimant ? claimant.name : 'Unknown',
+          status: c.status,
+          created_at: c.created_at,
+          reviewed_at: c.reviewed_at,
+          is_my_claim: uid > 0 && c.claimant_id === uid,
+          claim_evidence: canViewPrivate ? c.claim_evidence : null,
+          contact_phone: canViewPrivate ? c.contact_phone : null,
+          admin_notes: canViewPrivate ? c.admin_notes : null
+        };
+      })
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   },
 
   async createClaim({ item_id, claimant_id, claim_evidence, contact_phone }) {

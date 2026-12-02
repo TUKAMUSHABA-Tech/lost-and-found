@@ -22,6 +22,7 @@ export default function ItemDetailPage() {
   const { user, token, isAdmin } = useAuth();
 
   const [item, setItem] = useState(null);
+  const [claimSummaries, setClaimSummaries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showClaimModal, setShowClaimModal] = useState(false);
@@ -34,12 +35,20 @@ export default function ItemDetailPage() {
       const headers = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch(`/api/items/${id}`, { headers });
+      const [res, claimsRes] = await Promise.all([
+        fetch(`/api/items/${id}`, { headers }),
+        fetch(`/api/claims/item/${id}/summary`, { headers })
+      ]);
       const data = await res.json();
       if (!data.success) {
         throw new Error(data.error || 'Failed to load item details.');
       }
       setItem(data.item);
+
+      const claimsData = await claimsRes.json();
+      if (claimsData.success) {
+        setClaimSummaries(claimsData.claims || []);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -220,15 +229,26 @@ export default function ItemDetailPage() {
                 You reported this found item. The campus administrator will review submitted ownership claims.
               </div>
             )}
+            {item.status !== 'returned' && item.type === 'lost' && isOwner && (
+              <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                You reported this lost item. Any user who finds it can submit a claim below for administrator verification.
+              </div>
+            )}
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            {item.type === 'found' && item.status !== 'returned' && !isOwner && (
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            {item.status !== 'returned' && !isOwner && (
               <button
-                onClick={() => setShowClaimModal(true)}
-                className="btn btn-primary"
+                onClick={() => {
+                  if (!user) {
+                    navigate(`/login?redirect=${encodeURIComponent(`/items/${item.id}`)}`);
+                    return;
+                  }
+                  setShowClaimModal(true);
+                }}
+                className={`btn ${item.type === 'lost' ? 'btn-secondary' : 'btn-primary'}`}
               >
-                <ShieldCheck size={18} /> Submit Ownership Claim
+                <ShieldCheck size={18} /> {item.type === 'lost' ? 'Claim / Report Found' : 'Submit Ownership Claim'}
               </button>
             )}
 
@@ -252,12 +272,85 @@ export default function ItemDetailPage() {
 
       </div>
 
+      {/* Claims & Verification Activity (Visible to Admin & Other Users; evidence stays private) */}
+      <section className="card" style={{ marginTop: '1.5rem', padding: '1.75rem' }} aria-labelledby="claims-activity-heading">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+          <h2 id="claims-activity-heading" style={{ fontSize: '1.25rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Clock size={20} /> Claims &amp; Verification Activity ({claimSummaries.length})
+          </h2>
+          {isAdmin && (
+            <Link to="/admin" className="btn btn-outline btn-sm">
+              Manage in Admin Console
+            </Link>
+          )}
+        </div>
+
+        {claimSummaries.length === 0 ? (
+          <p style={{ color: 'var(--text-light)', fontSize: '0.9rem' }}>
+            No claims have been submitted for this {item.type} item yet.
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            {claimSummaries.map((c) => (
+              <div
+                key={c.id}
+                style={{
+                  border: '1px solid var(--border)',
+                  borderRadius: '10px',
+                  padding: '1rem',
+                  backgroundColor: '#f8fafc'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--primary)', fontSize: '0.95rem' }}>
+                    Claim #{c.id} by {c.claimant_name} {c.is_my_claim && <span style={{ color: '#15803d', fontSize: '0.8rem' }}>(You)</span>}
+                  </div>
+                  <div>
+                    {c.status === 'pending' && <span className="badge badge-claimed">Pending Review</span>}
+                    {c.status === 'approved' && <span className="badge badge-open">Approved for Collection</span>}
+                    {c.status === 'rejected' && <span className="badge badge-lost">Rejected</span>}
+                    {c.status === 'completed' && <span className="badge badge-returned">Collected &amp; Returned</span>}
+                  </div>
+                </div>
+
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', marginBottom: c.claim_evidence ? '0.6rem' : 0 }}>
+                  Submitted on {new Date(c.created_at).toLocaleDateString()}
+                </div>
+
+                {c.claim_evidence ? (
+                  <div style={{ backgroundColor: '#ffffff', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.75rem', fontSize: '0.875rem', color: '#1e293b' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.78rem', color: 'var(--primary)', marginBottom: '0.2rem' }}>
+                      {isAdmin ? 'Submitted Verification Evidence (Admin View):' : 'Your Submitted Verification Evidence:'}
+                    </div>
+                    <div style={{ fontStyle: 'italic' }}>"{c.claim_evidence}"</div>
+                    {c.contact_phone && (
+                      <div style={{ marginTop: '0.35rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                        Contact: <strong>{c.contact_phone}</strong>
+                      </div>
+                    )}
+                    {c.admin_notes && (
+                      <div style={{ marginTop: '0.5rem', paddingTop: '0.45rem', borderTop: '1px dashed var(--border)', fontSize: '0.825rem', color: '#065f46' }}>
+                        <strong>Admin Response:</strong> {c.admin_notes}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Lock size={12} /> Private verification evidence is visible only to the claimant and Campus Administrator.
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       {showClaimModal && (
         <ClaimModal
           item={item}
           onClose={() => setShowClaimModal(false)}
           onSuccess={() => {
-            alert('Your ownership claim has been submitted.');
+            alert('Your claim has been submitted.');
             fetchItem();
           }}
         />

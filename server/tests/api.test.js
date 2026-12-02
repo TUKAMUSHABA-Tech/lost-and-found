@@ -326,6 +326,46 @@ async function runTests() {
     });
     assert(claimClosedItem.status === 400, 'Further claims are strictly prevented on returned items');
 
+    // -------------------------------------------------------------------------
+    // TEST SUITE 5: LOST ITEM CLAIMS VISIBLE TO ADMIN & OTHER USERS
+    // -------------------------------------------------------------------------
+    console.log('\n[Suite 5: Lost Item Claims & Cross-User Visibility]');
+
+    // 5.1 Namusoke submits a claim on Okello's lost item (#2: Missing Hostel & Room Keys)
+    const lostItemClaim = await request('/api/claims', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${namusokeToken}` },
+      body: {
+        item_id: 2,
+        claim_evidence: 'I found these keys in N5B and handed them to the N5B Departmental Office.',
+        contact_phone: '+256783333444'
+      }
+    });
+    assert(lostItemClaim.status === 201 && lostItemClaim.data.claim.id, 'User can submit a claim on a lost item');
+
+    // 5.2 Admin sees the lost-item claim with full evidence
+    const adminLostSummary = await request('/api/claims/item/2/summary', {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert(
+      adminLostSummary.status === 200 &&
+      adminLostSummary.data.claims.length === 1 &&
+      adminLostSummary.data.claims[0].claim_evidence !== null,
+      'Administrator can see the lost-item claim and its full evidence'
+    );
+
+    // 5.3 Other users (e.g., Brian) can see the claim activity (claimant & status) while evidence remains private
+    const otherUserLostSummary = await request('/api/claims/item/2/summary', {
+      headers: { Authorization: `Bearer ${brianToken}` }
+    });
+    assert(
+      otherUserLostSummary.status === 200 &&
+      otherUserLostSummary.data.claims.length === 1 &&
+      otherUserLostSummary.data.claims[0].claimant_name === 'Namusoke Grace' &&
+      otherUserLostSummary.data.claims[0].claim_evidence === null,
+      'Other users can see claim activity on lost item while private evidence remains masked'
+    );
+
   } catch (err) {
     console.error('Test execution error:', err);
     assert(false, 'Test execution threw unexpected exception', err.message);

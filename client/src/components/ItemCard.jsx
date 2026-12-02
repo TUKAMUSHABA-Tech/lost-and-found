@@ -91,7 +91,7 @@ export default function ItemCard({ item, onClaimClick }) {
           {item.public_description}
         </p>
 
-        {/* Confidential indicator for found items */}
+        {/* Confidential indicator / Claim count */}
         {item.type === 'found' && (
           <div style={{
             backgroundColor: '#f8fafc',
@@ -103,10 +103,25 @@ export default function ItemCard({ item, onClaimClick }) {
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
-            marginBottom: '1rem'
+            marginBottom: '0.75rem'
           }}>
             <Lock size={12} color="#0284c7" />
             <span>Verifying details are kept secret for private claim validation</span>
+          </div>
+        )}
+
+        {item.claims_count > 0 && (
+          <div style={{
+            backgroundColor: '#fffbeb',
+            border: '1px solid #fde68a',
+            borderRadius: '6px',
+            padding: '0.35rem 0.6rem',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            color: '#92400e',
+            marginBottom: '0.75rem'
+          }}>
+            📋 {item.claims_count} {item.claims_count === 1 ? 'Claim' : 'Claims'} Submitted — View Details
           </div>
         )}
 
@@ -120,12 +135,12 @@ export default function ItemCard({ item, onClaimClick }) {
             Details <ArrowRight size={14} />
           </Link>
 
-          {item.type === 'found' && item.status !== 'returned' && !isOwner && (
+          {item.status !== 'returned' && !isOwner && (
             <button
               onClick={() => onClaimClick && onClaimClick(item)}
-              className="btn btn-primary btn-sm"
+              className={`btn btn-sm ${item.type === 'lost' ? 'btn-secondary' : 'btn-primary'}`}
             >
-              Claim Ownership
+              {item.type === 'lost' ? 'Claim / Found This' : 'Claim Ownership'}
             </button>
           )}
 

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../db');
-const { requireAuth } = require('../middleware/authMiddleware');
+const { requireAuth, optionalAuth } = require('../middleware/authMiddleware');
 
 // GET /api/claims/my-claims - Get current student's claims
 router.get('/my-claims', requireAuth, async (req, res) => {
@@ -13,6 +13,19 @@ router.get('/my-claims', requireAuth, async (req, res) => {
     return res.json({ success: true, count: claims.length, claims });
   } catch (err) {
     return res.status(500).json({ success: false, error: 'Failed to fetch personal claims.' });
+  }
+});
+
+// GET /api/claims/item/:itemId/summary - Public-safe claim activity visible to other users & admin
+// Private evidence and contact details are stripped unless viewer is admin or the claimant
+router.get('/item/:itemId/summary', optionalAuth, async (req, res) => {
+  try {
+    const userId = req.user ? req.user.id : null;
+    const userRole = req.user ? req.user.role : 'guest';
+    const claims = await db.getItemClaimSummaries(req.params.itemId, userId, userRole);
+    return res.json({ success: true, count: claims.length, claims });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to fetch claim summary for this item.' });
   }
 });
 
@@ -72,11 +85,11 @@ router.post('/', requireAuth, async (req, res) => {
       return res.status(404).json({ success: false, error: 'The item you are attempting to claim does not exist.' });
     }
 
-    // 1. Only 'found' items can be claimed by students
-    if (item.type !== 'found') {
+    // 1. Validate item type supports claims ('found' or 'lost')
+    if (!['found', 'lost'].includes(item.type)) {
       return res.status(400).json({
         success: false,
-        error: 'You cannot submit an ownership claim on a "lost" report.'
+        error: 'Claims can only be submitted on lost or found items.'
       });
     }
 
@@ -88,11 +101,11 @@ router.post('/', requireAuth, async (req, res) => {
       });
     }
 
-    // 3. A student must NOT claim an item they reported as found
+    // 3. A student must NOT claim an item they reported themselves
     if (item.user_id === req.user.id) {
       return res.status(400).json({
         success: false,
-        error: 'Conflict: You cannot claim an item that you reported finding.'
+        error: 'Conflict: You cannot submit a claim on an item that you reported yourself.'
       });
     }
 

@@ -94,14 +94,19 @@ export default function MyClaimsPage() {
             <div key={claim.id} className="card" style={{ padding: '1.5rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
                 <div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', textTransform: 'uppercase', fontWeight: 700 }}>
-                    Claim #{claim.id} • Submitted on {new Date(claim.created_at).toLocaleDateString()}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+                    <span className={`badge ${claim.item_type === 'lost' ? 'badge-lost' : 'badge-found'}`}>
+                      {claim.item_type === 'lost' ? 'Lost Item' : 'Found Item'}
+                    </span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-light)', textTransform: 'uppercase', fontWeight: 700 }}>
+                      Claim #{claim.id} • Submitted on {new Date(claim.created_at).toLocaleDateString()}
+                    </span>
                   </div>
                   <h2 style={{ fontSize: '1.3rem', color: 'var(--primary)', margin: '0.2rem 0' }}>
                     {claim.item_title}
                   </h2>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#0369a1', fontSize: '0.85rem' }}>
-                    <MapPin size={14} /> <span>Found at: {claim.item_location}</span>
+                    <MapPin size={14} /> <span>{claim.item_type === 'lost' ? 'Lost at' : 'Found at'}: {claim.item_location}</span>
                   </div>
                 </div>
 

@@ -277,9 +277,11 @@ async function handleMockRequest(urlStr, options) {
       .map(item => {
         const reporter = db.users.find(u => u.id === item.user_id);
         const canSeeDetails = currentUser && (currentUser.role === 'admin' || currentUser.id === item.user_id);
+        const claimsCount = db.claims.filter(c => c.item_id === item.id).length;
         return {
           ...item,
           reporter_name: reporter ? reporter.name : 'Unknown',
+          claims_count: claimsCount,
           identifying_details: canSeeDetails ? item.identifying_details : null
         };
       })
@@ -301,11 +303,13 @@ async function handleMockRequest(urlStr, options) {
     if (!item) return jsonResponse({ success: false, error: 'Item not found' }, 404);
     const reporter = db.users.find(u => u.id === item.user_id);
     const canSeeDetails = currentUser && (currentUser.role === 'admin' || currentUser.id === item.user_id);
+    const claimsCount = db.claims.filter(c => c.item_id === item.id).length;
     return jsonResponse({
       success: true,
       item: {
         ...item,
         reporter_name: reporter ? reporter.name : 'Unknown',
+        claims_count: claimsCount,
         identifying_details: canSeeDetails ? item.identifying_details : null
       }
     });
@@ -362,9 +366,38 @@ async function handleMockRequest(urlStr, options) {
         return {
           ...c,
           item_title: itm ? itm.title : 'Item #' + c.item_id,
+          item_type: itm ? itm.type : 'found',
           item_location: itm ? itm.campus_location : ''
         };
       });
+    return jsonResponse({ success: true, count: claims.length, claims });
+  }
+
+  const claimSummaryMatch = path.match(/^\/api\/claims\/item\/(\d+)\/summary$/);
+  if (claimSummaryMatch && method === 'GET') {
+    const itemId = parseInt(claimSummaryMatch[1], 10);
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    const uid = currentUser ? currentUser.id : 0;
+    const claims = db.claims
+      .filter(c => c.item_id === itemId)
+      .map(c => {
+        const claimant = db.users.find(u => u.id === c.claimant_id);
+        const canViewPrivate = isAdmin || (uid > 0 && c.claimant_id === uid);
+        return {
+          id: c.id,
+          item_id: c.item_id,
+          claimant_id: c.claimant_id,
+          claimant_name: claimant ? claimant.name : 'Unknown',
+          status: c.status,
+          created_at: c.created_at,
+          reviewed_at: c.reviewed_at,
+          is_my_claim: uid > 0 && c.claimant_id === uid,
+          claim_evidence: canViewPrivate ? c.claim_evidence : null,
+          contact_phone: canViewPrivate ? c.contact_phone : null,
+          admin_notes: canViewPrivate ? c.admin_notes : null
+        };
+      })
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     return jsonResponse({ success: true, count: claims.length, claims });
   }
 
@@ -384,6 +417,7 @@ async function handleMockRequest(urlStr, options) {
       claim: {
         ...claim,
         item_title: itm ? itm.title : '',
+        item_type: itm ? itm.type : 'found',
         identifying_details: itm ? itm.identifying_details : null,
         claimant_name: claimant ? claimant.name : '',
         claimant_email: claimant ? claimant.email : ''
@@ -396,9 +430,11 @@ async function handleMockRequest(urlStr, options) {
     const { item_id, claim_evidence, contact_phone } = body;
     const itm = db.items.find(i => i.id === parseInt(item_id, 10));
     if (!itm) return jsonResponse({ success: false, error: 'Item not found' }, 404);
-    if (itm.type !== 'found') return jsonResponse({ success: false, error: 'Only found items can be claimed' }, 400);
+    if (!['found', 'lost'].includes(itm.type)) return jsonResponse({ success: false, error: 'Invalid item type' }, 400);
     if (itm.status === 'returned') return jsonResponse({ success: false, error: 'Item already returned' }, 400);
-    if (itm.user_id === currentUser.id) return jsonResponse({ success: false, error: 'Conflict: Cannot claim own found item' }, 400);
+    if (itm.user_id === currentUser.id) return jsonResponse({ success: false, error: 'Conflict: Cannot claim an item you reported yourself' }, 400);
+    const hasActive = db.claims.some(c => c.item_id === itm.id && c.claimant_id === currentUser.id && ['pending', 'approved'].includes(c.status));
+    if (hasActive) return jsonResponse({ success: false, error: 'You already have an active claim under review for this item.' }, 400);
 
     const newClaim = {
       id: db.nextClaimId++,
@@ -447,6 +483,7 @@ async function handleMockRequest(urlStr, options) {
       return {
         ...c,
         item_title: itm ? itm.title : '',
+        item_type: itm ? itm.type : 'found',
         item_location: itm ? itm.campus_location : '',
         claimant_name: clm ? clm.name : 'Unknown',
         claimant_email: clm ? clm.email : '',
